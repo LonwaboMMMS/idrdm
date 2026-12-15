@@ -1,0 +1,13 @@
+name = "reverb-identity"
+main = "src/index.js"
+compatibility_date = "2026-12-15"
+
+# Add the D1 binding after copying the database UUID from Cloudflare:
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "reverb-identity-db"
+# database_id = "YOUR_REAL_DATABASE_ID"
+
+[vars]
+ISSUER_URL = "https://identity.reverbdailymedia.co.za"
+ENVIRONMENT = "development"
