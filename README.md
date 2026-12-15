@@ -2,26 +2,33 @@
 
 Central identity and single sign-on service for Reverb Daily Media platforms.
 
-## Planned architecture
+## Architecture
 
-- Cloudflare Worker API hosted at `identity.reverbdailymedia.co.za`.
-- Cloudflare D1 database: `reverb-identity-db`.
-- OAuth 2.0 / OpenID Connect Authorization Code flow with PKCE (S256) for platform sign-in.
-- Each platform keeps its own application data and local session; this service owns identity, credentials, consent, and application access.
+- Cloudflare Worker: `idrdm`
+- Production issuer: `https://identity.reverbdailymedia.co.za`
+- Cloudflare D1: `reverb-identity-db`
+- OAuth 2.0 Authorization Code flow with PKCE (S256).
+- OpenID Connect for verified identity claims.
+- ES256-signed ID tokens; private signing keys remain in Worker secrets.
+- Each relying platform has its own registered OAuth client and exact redirect URI allowlist.
 
-## Current status
+## Current implementation status
 
-The D1 schema has been created manually and verified. The Worker scaffold is being established. Authentication endpoints are not yet implemented; do not connect production applications until the OAuth/OIDC flow, token validation, account recovery, rate limiting, and security tests are complete.
+The Worker foundation and database connectivity check are in place. Authentication is intentionally disabled until registration, verification, session management, OAuth/OIDC endpoints, key rotation, abuse controls, and security tests are implemented.
 
-## Local development
+The existing D1 tables were created manually before migration tracking was introduced. The first migration adds a migration ledger without altering existing account data.
 
-1. Install Node.js (18 or newer) and npm.
+## Deploy
+
+1. Install Node.js 18+ and npm.
 2. Run `npm install`.
-3. Configure the D1 binding in `wrangler.toml` using the real database ID from Cloudflare.
-4. Run `npm run dev`.
+3. Confirm the D1 binding in `wrangler.toml`.
+4. Apply the baseline migration: `npx wrangler d1 execute reverb-identity-db --remote --file=migrations/0001_schema_migrations.sql`.
+5. Deploy with `npm run deploy`.
 
-## Deployment
+## Security
 
-After configuring the D1 binding and custom domain, run `npm run deploy`.
-
-Never commit passwords, API tokens, client secrets, or production credentials.
+- Never commit passwords, API tokens, signing keys, or production credentials.
+- Do not expose database credentials or signing keys to client-side applications.
+- Do not connect production relying parties until the complete OAuth/OIDC flow is tested.
+- Use exact HTTPS redirect URI matching and PKCE S256.
