@@ -1,3 +1,5 @@
+import { sendEmail } from "./email.js";
+
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data, null, 2), {
     status,
@@ -25,7 +27,8 @@ export default {
         return json({
           service: "reverb-identity",
           status: "database_not_configured",
-          database: "not_bound"
+          database: "not_bound",
+          email: env.RESEND_API_KEY ? "configured" : "not_configured"
         }, 503);
       }
 
@@ -34,13 +37,16 @@ export default {
         return json({
           service: "reverb-identity",
           status: "ok",
-          database: "connected"
+          database: "connected",
+          email: env.RESEND_API_KEY ? "configured" : "not_configured",
+          email_from: "no-reply@mail.reverbdailymedia.co.za"
         });
       } catch {
         return json({
           service: "reverb-identity",
           status: "database_connection_failed",
-          database: "unavailable"
+          database: "unavailable",
+          email: env.RESEND_API_KEY ? "configured" : "not_configured"
         }, 503);
       }
     }
