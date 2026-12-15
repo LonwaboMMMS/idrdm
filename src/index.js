@@ -65,6 +65,23 @@ export default {
       });
     }
 
+    if (request.method === "POST" && url.pathname === "/test-email") {
+      if (!env.EMAIL_TEST_TOKEN || request.headers.get("authorization") !== `Bearer ${env.EMAIL_TEST_TOKEN}`) {
+        return json({ error: "unauthorized" }, 401);
+      }
+
+      try {
+        const result = await sendEmail(env, {
+          to: "lonwabommms@gmail.com",
+          subject: "Reverb Identity email test",
+          text: "This is a test email from the Reverb Daily Media Identity service. Resend sending is working."
+        });
+        return json({ status: "sent", recipient: "lonwabommms@gmail.com", resend_id: result.id });
+      } catch (error) {
+        return json({ status: "failed", message: error.message }, 502);
+      }
+    }
+
     if (request.method === "GET" && url.pathname === "/health") {
       let database = "unavailable";
       try {
