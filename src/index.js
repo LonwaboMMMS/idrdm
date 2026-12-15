@@ -9,6 +9,49 @@ const json = (data, status = 200) =>
     }
   });
 
+async function checkResend(env) {
+  if (!env.RESEND_API_KEY) {
+    return {
+      configured: false,
+      authenticated: false,
+      message: "RESEND_API_KEY is not available to this Worker deployment."
+    };
+  }
+
+  try {
+    const response = await fetch("https://api.resend.com/domains", {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${env.RESEND_API_KEY}`,
+        "Content-Type": "application/json"
+      }
+    });
+
+    const body = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      return {
+        configured: true,
+        authenticated: false,
+        resend_status: response.status,
+        message: body.message || body.name || "Resend rejected the API key."
+      };
+    }
+
+    return {
+      configured: true,
+      authenticated: true,
+      message: "Resend API key accepted."
+    };
+  } catch {
+    return {
+      configured: true,
+      authenticated: false,
+      message: "Could not reach the Resend API from this Worker."
+    };
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -23,32 +66,28 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/health") {
-      if (!env.DB) {
-        return json({
-          service: "reverb-identity",
-          status: "database_not_configured",
-          database: "not_bound",
-          email: env.RESEND_API_KEY ? "configured" : "not_configured"
-        }, 503);
+      let database = "unavailable";
+      try {
+        if (env.DB) {
+          await env.DB.prepare("SELECT 1 AS ok").first();
+          database = "connected";
+        } else {
+          database = "not_bound";
+        }
+      } catch {
+        database = "connection_failed";
       }
 
-      try {
-        await env.DB.prepare("SELECT 1 AS ok").first();
-        return json({
-          service: "reverb-identity",
-          status: "ok",
-          database: "connected",
-          email: env.RESEND_API_KEY ? "configured" : "not_configured",
-          email_from: "no-reply@mail.reverbdailymedia.co.za"
-        });
-      } catch {
-        return json({
-          service: "reverb-identity",
-          status: "database_connection_failed",
-          database: "unavailable",
-          email: env.RESEND_API_KEY ? "configured" : "not_configured"
-        }, 503);
-      }
+      const email = await checkResend(env);
+      const healthy = database === "connected";
+
+      return json({
+        service: "reverb-identity",
+        status: healthy ? "ok" : "degraded",
+        database,
+        email: email.configured ? (email.authenticated ? "authenticated" : "configured_but_not_authenticated") : "not_configured",
+        email_check: email
+      }, healthy ? 200 : 503);
     }
 
     return json({ error: "not_found" }, 404);
