@@ -14,19 +14,35 @@ export default {
     if (request.method === "GET" && url.pathname === "/") {
       return json({
         service: "Reverb Daily Media Identity",
-        status: " 초기ising",
+        status: "initializing",
         issuer: env.ISSUER_URL || url.origin,
         environment: env.ENVIRONMENT || "development"
       });
     }
 
     if (request.method === "GET" && url.pathname === "/health") {
-      const databaseConfigured = Boolean(env.DB);
-      return json({
-        service: "reverb-identity",
-        status: databaseConfigured ? "ok" : "database_not_configured",
-        database: databaseConfigured ? "bound" : "not_bound"
-      }, databaseConfigured ? 200 : 503);
+      if (!env.DB) {
+        return json({
+          service: "reverb-identity",
+          status: "database_not_configured",
+          database: "not_bound"
+        }, 503);
+      }
+
+      try {
+        await env.DB.prepare("SELECT 1 AS ok").first();
+        return json({
+          service: "reverb-identity",
+          status: "ok",
+          database: "connected"
+        });
+      } catch {
+        return json({
+          service: "reverb-identity",
+          status: "database_connection_failed",
+          database: "unavailable"
+        }, 503);
+      }
     }
 
     return json({ error: "not_found" }, 404);
