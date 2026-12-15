@@ -86,7 +86,8 @@ export default {
         status: healthy ? "ok" : "degraded",
         database,
         email: email.configured ? (email.authenticated ? "authenticated" : "configured_but_not_authenticated") : "not_configured",
-        email_check: email
+        email_check: email,
+        available_bindings: Object.keys(env).sort()
       }, healthy ? 200 : 503);
     }
 
