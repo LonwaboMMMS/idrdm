@@ -105,14 +105,18 @@ async function signIdToken(env, user, clientId, scopes, nonce) {
 async function publicJwk(env) {
   if (!env.OIDC_PRIVATE_JWK) throw new Error("OIDC_PRIVATE_JWK is not configured");
   const jwk = JSON.parse(env.OIDC_PRIVATE_JWK);
-  const privateKey = await crypto.subtle.importKey(
-    "jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]
-  );
-  const publicKey = await crypto.subtle.exportKey("jwk", await crypto.subtle.importKey(
-    "jwk", { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y, ext: true },
-    { name: "ECDSA", namedCurve: "P-256" }, true, ["verify"]
-  ));
-  return { ...publicKey, use: "sig", alg: "ES256", kid: jwk.kid || "rdm-2026-01" };
+  if (!jwk.x || !jwk.y || jwk.kty !== "EC" || jwk.crv !== "P-256") {
+    throw new Error("OIDC_PRIVATE_JWK must contain a valid P-256 EC key");
+  }
+  return {
+    kty: "EC",
+    crv: "P-256",
+    x: jwk.x,
+    y: jwk.y,
+    use: "sig",
+    alg: "ES256",
+    kid: jwk.kid || "rdm-2026-01"
+  };
 }
 
 async function authorize(request, env, url) {
