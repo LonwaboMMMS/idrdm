@@ -3,11 +3,30 @@ main = "src/index.js"
 compatibility_date = "2026-12-15"
 keep_vars = true
 
+# Production identity database. Production application routes use DB.
 [[d1_databases]]
 binding = "DB"
 database_name = "reverb-identity-db"
 database_id = "defe6745-e222-4d82-9793-8becb7d89bb0"
 
+# Additional test database binding. Never use for production customer requests.
+[[d1_databases]]
+binding = "TEST_DB"
+database_name = "reverb-identity-test-db"
+database_id = "41fead4d-5dfd-49c1-89bc-d15cae4fe6de"
+
 [vars]
 ISSUER_URL = "https://identity.reverbdailymedia.co.za"
 ENVIRONMENT = "development"
+
+# Local integration-test environment only. Run with: wrangler dev --env test
+# The test app's DB binding is deliberately redirected to the isolated test D1.
+[env.test]
+name = "idrdm-test-local"
+vars = { ISSUER_URL = "http://127.0.0.1:8787", ENVIRONMENT = "test" }
+
+[[env.test.d1_databases]]
+binding = "DB"
+database_name = "reverb-identity-test-db"
+database_id = "41fead4d-5dfd-49c1-89bc-d15cae4fe6de"
+remote = true

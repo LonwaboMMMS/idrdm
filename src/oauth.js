@@ -355,8 +355,38 @@ function loginPage(url) {
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "x-frame-options": "DENY" } });
 }
 
+
+function registrationPage(url) {
+  const returnTo = url.searchParams.get("return_to") || "/";
+  const safeReturn = returnTo.startsWith("/authorize?") && !returnTo.startsWith("//") ? returnTo : "/";
+  const escapedReturn = JSON.stringify(safeReturn).replace(/</g, "\\u003c");
+  const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Create account · Reverb Identity</title><style>
+  *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#171717;color:#f4f4f4;font:16px Arial,sans-serif;padding:24px}
+  main{width:min(100%,440px);padding:32px;border:1px solid #383838;border-radius:18px;background:#222}
+  h1{margin:0 0 8px;font-size:25px}p{color:#bbb;line-height:1.5}label{display:block;margin:16px 0 7px}
+  input{width:100%;padding:13px;border-radius:8px;border:1px solid #555;background:#151515;color:white;font-size:16px}
+  button{width:100%;margin-top:22px;padding:14px;border:0;border-radius:8px;background:#ff7400;color:white;font-weight:700;font-size:16px;cursor:pointer}
+  #message{min-height:24px;color:#ffb36f}a{color:#ff9a45}</style><main><h1>Create your Reverb account</h1>
+  <p>One secure account for Reverb Daily Media services, including Shop Reverb Daily.</p>
+  <form id="register"><label for="name">Full name</label><input id="name" maxlength="100" autocomplete="name" required>
+  <label for="email">Email address</label><input id="email" type="email" maxlength="254" autocomplete="email" required>
+  <label for="password">Password</label><input id="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+  <button>Create account</button><p id="message" role="status"></p></form>
+  <p>Already registered? <a id="signin" href="/login">Sign in</a></p></main>
+  <script>
+  const returnTo=${escapedReturn};document.getElementById("signin").href="/login?return_to="+encodeURIComponent(returnTo);
+  document.getElementById("register").addEventListener("submit",async e=>{e.preventDefault();const m=document.getElementById("message");const b=e.currentTarget.querySelector("button");b.disabled=true;m.textContent="Creating account…";
+  try{const r=await fetch("/v1/register",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({displayName:document.getElementById("name").value,email:document.getElementById("email").value,password:document.getElementById("password").value})});const d=await r.json();
+  if(!r.ok)throw new Error(d.error==="email_service_unavailable"?"Registration email is temporarily unavailable. Please try again later.":d.error==="password_must_be_12_to_128_characters"?"Use a password between 12 and 128 characters.":"We could not create your account. Check your details and try again.");
+  m.textContent="Check your inbox for the verification link. Once verified, sign in to continue to Shop Reverb Daily.";e.currentTarget.reset();
+  }catch(err){m.textContent=err.message;b.disabled=false;}});</script></html>`;
+  return new Response(html,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer","x-frame-options":"DENY"}});
+}
+
 export async function handleOAuth(request, env, url) {
   if (request.method === "GET" && url.pathname === "/login") return loginPage(url);
+  if (request.method === "GET" && url.pathname === "/register") return registrationPage(url);
   if (request.method === "GET" && url.pathname === "/.well-known/openid-configuration") {
     const issuer = env.ISSUER_URL;
     return json({
