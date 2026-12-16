@@ -323,8 +323,36 @@ async function revoke(request, env) {
   return json({}, 200);
 }
 
+function loginPage(url) {
+  const returnTo = url.searchParams.get("return_to") || "/";
+  let safeReturn = "/";
+  if (returnTo.startsWith("/authorize?") && !returnTo.startsWith("//")) safeReturn = returnTo;
+  const escapedReturn = JSON.stringify(safeReturn).replace(/</g, "\\u003c");
+  const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sign in · Reverb Identity</title><style>
+  *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#171717;color:#f4f4f4;font:16px Arial,sans-serif;padding:24px}
+  main{width:min(100%,420px);padding:32px;border:1px solid #383838;border-radius:18px;background:#222}
+  h1{margin:0 0 8px;font-size:25px}p{color:#bbb;line-height:1.5}label{display:block;margin:18px 0 7px}
+  input{width:100%;padding:13px;border-radius:8px;border:1px solid #555;background:#151515;color:white;font-size:16px}
+  button{width:100%;margin-top:22px;padding:14px;border:0;border-radius:8px;background:#ff7400;color:white;font-weight:700;font-size:16px;cursor:pointer}
+  #message{min-height:24px;color:#ffb36f}</style><main><h1>Reverb Identity</h1><p>Sign in to continue to your Reverb Daily application.</p>
+  <form id="login"><label for="email">Email address</label><input id="email" type="email" autocomplete="username" required>
+  <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
+  <button>Sign in</button><p id="message" role="status"></p></form></main>
+  <script>
+  const returnTo=${escapedReturn};
+  document.getElementById("login").addEventListener("submit",async e=>{
+    e.preventDefault();const message=document.getElementById("message");message.textContent="Signing in…";
+    try{const r=await fetch("/v1/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:document.getElementById("email").value,password:document.getElementById("password").value})});
+    const d=await r.json();if(!r.ok){message.textContent=d.error==="email_not_verified"?"Please verify your email before signing in.":"Email or password is incorrect.";return;}
+    location.replace(returnTo);
+    }catch{message.textContent="Unable to sign in. Please try again.";}
+  });</script></html>`;
+  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "x-frame-options": "DENY" } });
+}
+
 export async function handleOAuth(request, env, url) {
-  if (request.method === "GET" && url.pathname === "/.well-known/openid-configuration") {
+  if (request.method === "GET" && url.pathname === "/login") return loginPage(url);\n  if (request.method === "GET" && url.pathname === "/.well-known/openid-configuration") {
     const issuer = env.ISSUER_URL;
     return json({
       issuer,
