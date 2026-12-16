@@ -1,4 +1,5 @@
 import { sendEmail } from "./email.js";
+import { handleOAuth } from "./oauth.js";
 
 const PASSWORD_ITERATIONS = 210000;
 const VERIFY_TTL_MINUTES = 30;
@@ -258,6 +259,9 @@ export default {
     const method = request.method.toUpperCase();
 
     try {
+      const oauthResponse = await handleOAuth(request, env, url);
+      if (oauthResponse) return oauthResponse;
+
       if (method === "GET" && url.pathname === "/") {
         return json({
           service: "Reverb Daily Media Identity",
