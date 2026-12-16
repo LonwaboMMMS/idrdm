@@ -1,8 +1,8 @@
--- Reverb Identity test-only baseline reconstructed from production sqlite_master.
--- Schema only: no production customer rows, secrets, or Cloudflare-managed tables.
--- Apply this to reverb-identity-test-db BEFORE Identity migrations 0001-0004.
--- Intentionally excludes _cf_KV (Cloudflare-managed) and test_connection (test artifact).
--- Intentionally omits client_type and OAuth access/refresh token tables: migration 0003 adds them.
+-- Reverb Identity test-only baseline matching the existing production core schema.
+-- Apply ONLY to reverb-identity-test-db before migrations 0001-0004.
+-- No production rows, secrets, or Cloudflare-managed tables are included.
+-- email_verification_tokens and schema_migrations are intentionally created by migrations 0001/0002.
+-- client_type and OAuth token tables are intentionally added by migration 0003.
 
 PRAGMA foreign_keys = ON;
 
@@ -15,15 +15,6 @@ CREATE TABLE IF NOT EXISTS users (
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS oauth_clients (
-  client_id TEXT PRIMARY KEY,
-  client_secret_hash TEXT NOT NULL,
-  name TEXT NOT NULL,
-  allowed_scopes TEXT NOT NULL DEFAULT 'openid profile email',
-  is_active INTEGER NOT NULL DEFAULT 1,
-  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
 CREATE TABLE IF NOT EXISTS credentials (
   user_id TEXT PRIMARY KEY,
   password_hash TEXT NOT NULL,
@@ -31,17 +22,6 @@ CREATE TABLE IF NOT EXISTS credentials (
   algorithm TEXT NOT NULL DEFAULT 'PBKDF2-SHA256',
   iterations INTEGER NOT NULL DEFAULT 210000,
   changed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-);
-
-CREATE TABLE IF NOT EXISTS user_profiles (
-  user_id TEXT PRIMARY KEY,
-  display_name TEXT,
-  phone TEXT,
-  avatar_url TEXT,
-  locale TEXT,
-  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
@@ -55,12 +35,21 @@ CREATE TABLE IF NOT EXISTS sessions (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS oauth_clients (
+  client_id TEXT PRIMARY KEY,
+  client_secret_hash TEXT NOT NULL,
+  name TEXT NOT NULL,
+  allowed_scopes TEXT NOT NULL DEFAULT 'openid profile email',
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS oauth_client_redirect_uris (
   id TEXT PRIMARY KEY,
   client_id TEXT NOT NULL,
   redirect_uri TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE(client_id, redirect_uri),
+  UNIQUE (client_id, redirect_uri),
   FOREIGN KEY (client_id) REFERENCES oauth_clients(client_id) ON DELETE CASCADE
 );
 
@@ -77,6 +66,17 @@ CREATE TABLE IF NOT EXISTS oauth_codes (
   expires_at TEXT NOT NULL,
   used_at TEXT,
   FOREIGN KEY (client_id) REFERENCES oauth_clients(client_id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS user_profiles (
+  user_id TEXT PRIMARY KEY,
+  display_name TEXT,
+  phone TEXT,
+  avatar_url TEXT,
+  locale TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
@@ -102,26 +102,10 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   FOREIGN KEY (client_id) REFERENCES oauth_clients(client_id) ON DELETE SET NULL
 );
 
-CREATE TABLE IF NOT EXISTS email_verification_tokens (
-  token_hash TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL,
-  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  expires_at TEXT NOT NULL,
-  used_at TEXT,
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-);
-
-CREATE TABLE IF NOT EXISTS schema_migrations (
-  version TEXT PRIMARY KEY,
-  applied_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-);
-
-CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at);
-CREATE INDEX IF NOT EXISTS idx_audit_logs_user ON audit_logs(user_id);
-CREATE INDEX IF NOT EXISTS idx_email_verification_expiry ON email_verification_tokens(expires_at);
-CREATE INDEX IF NOT EXISTS idx_email_verification_user ON email_verification_tokens(user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at);
 CREATE INDEX IF NOT EXISTS idx_oauth_codes_expiry ON oauth_codes(expires_at);
 CREATE INDEX IF NOT EXISTS idx_oauth_codes_user ON oauth_codes(user_id);
-CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at);
-CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_user_app_access_client ON user_app_access(client_id);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_user ON audit_logs(user_id);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at);
