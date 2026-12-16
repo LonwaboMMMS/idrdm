@@ -25,5 +25,7 @@ jobs:
             echo "Checking $file"
             node --check "$file"
           done < <(find src -type f -name '*.js' | sort)
-      - name: Validate Wrangler configuration
-        run: npx --yes wrangler@4 deploy --dry-run --outdir=/tmp/idrdm-worker
+      - name: Validate production Wrangler configuration
+        run: npx --yes wrangler@4 deploy --dry-run --outdir=/tmp/idrdm-production
+      - name: Validate isolated test Wrangler configuration
+        run: npx --yes wrangler@4 deploy --dry-run --env test --outdir=/tmp/idrdm-test
