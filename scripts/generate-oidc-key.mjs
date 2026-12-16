@@ -1,13 +1,11 @@
 import { generateKeyPairSync } from "node:crypto";
 
 const { privateKey } = generateKeyPairSync("ec", {
-  namedCurve: "prime256v1",
-  publicKeyEncoding: { format: "jwk" },
-  privateKeyEncoding: { format: "jwk" }
+  namedCurve: "prime256v1"
 });
 
 const jwk = {
-  ...privateKey,
+  ...privateKey.export({ format: "jwk" }),
   kid: "rdm-2026-01",
   use: "sig",
   alg: "ES256"
