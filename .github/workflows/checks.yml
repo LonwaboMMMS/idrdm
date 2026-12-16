@@ -1,0 +1,27 @@
+name: Identity checks
+
+on:
+  push:
+    branches:
+      - feat/shop-rdm-registration
+  pull_request:
+    branches:
+      - main
+      - feat/shop-rdm-registration
+
+jobs:
+  syntax:
+    name: JavaScript syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check all source JavaScript
+        run: |
+          set -e
+          while IFS= read -r file; do
+            echo "Checking $file"
+            node --check "$file"
+          done < <(find src -type f -name '*.js' | sort)
