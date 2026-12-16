@@ -352,7 +352,8 @@ function loginPage(url) {
 }
 
 export async function handleOAuth(request, env, url) {
-  if (request.method === "GET" && url.pathname === "/login") return loginPage(url);\n  if (request.method === "GET" && url.pathname === "/.well-known/openid-configuration") {
+  if (request.method === "GET" && url.pathname === "/login") return loginPage(url);
+  if (request.method === "GET" && url.pathname === "/.well-known/openid-configuration") {
     const issuer = env.ISSUER_URL;
     return json({
       issuer,
