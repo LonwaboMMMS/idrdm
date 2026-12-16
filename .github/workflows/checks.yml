@@ -11,7 +11,7 @@ on:
 
 jobs:
   syntax:
-    name: JavaScript syntax
+    name: JavaScript syntax and Worker configuration
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,3 +25,5 @@ jobs:
             echo "Checking $file"
             node --check "$file"
           done < <(find src -type f -name '*.js' | sort)
+      - name: Validate Wrangler configuration
+        run: npx --yes wrangler@4 deploy --dry-run --outdir=/tmp/idrdm-worker
