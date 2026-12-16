@@ -17,7 +17,7 @@ const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(d
 const now = () => new Date();
 const iso = () => now().toISOString();
 const b64u = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)))
-  .replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  .replace(/=/g, "").replaceAll("+", "-").replaceAll("/", "_");
 const utf8 = value => new TextEncoder().encode(value);
 const randomToken = (bytes = 32) => b64u(crypto.getRandomValues(new Uint8Array(bytes)));
 
