@@ -123,7 +123,7 @@ async function authorize(request, env, url) {
   const method = url.searchParams.get("code_challenge_method");
   const state = url.searchParams.get("state") || "";
   const nonce = url.searchParams.get("nonce");
-  const requested = (url.searchParams.get("scope") || "").split(/\\s+/).filter(Boolean);
+  const requested = (url.searchParams.get("scope") || "").split(/\s+/).filter(Boolean);
 
   const client = await clientFor(env, clientId);
   if (!client || !client.is_active || client.client_type !== "public") {
@@ -139,7 +139,7 @@ async function authorize(request, env, url) {
   if (!state || state.length > 512 || !/^[A-Za-z0-9._~-]+$/.test(state)) {
     return oauthError("invalid_request", "A valid state parameter is required.");
   }
-  const allowed = new Set((client.allowed_scopes || "").split(/\\s+/).filter(Boolean));
+  const allowed = new Set((client.allowed_scopes || "").split(/\s+/).filter(Boolean));
   if (!requested.length || requested.some(scope => !allowed.has(scope))) {
     return oauthError("invalid_scope", "One or more requested scopes are not allowed.");
   }
@@ -208,7 +208,7 @@ async function token(request, env) {
     `).bind(row.user_id).first();
     if (!user || user.status !== "active" || !user.email_verified_at) return oauthError("invalid_grant", "User is no longer active.");
 
-    const scopes = row.scopes.split(/\\s+/).filter(Boolean);
+    const scopes = row.scopes.split(/\s+/).filter(Boolean);
     const access = randomToken();
     const refresh = randomToken();
     const family = crypto.randomUUID();
@@ -267,7 +267,7 @@ async function token(request, env) {
       "SELECT u.id, u.email, u.status, u.email_verified_at, p.display_name, p.avatar_url FROM users u LEFT JOIN user_profiles p ON p.user_id=u.id WHERE u.id=?"
     ).bind(row.user_id).first();
     if (!user || user.status !== "active" || !user.email_verified_at) return oauthError("invalid_grant", "User is no longer active.");
-    const idToken = await signIdToken(env, user, clientId, row.scopes.split(/\\s+/), null);
+    const idToken = await signIdToken(env, user, clientId, row.scopes.split(/\s+/), null);
     return json({
       access_token: nextAccess,
       token_type: "Bearer",
@@ -292,7 +292,7 @@ async function userinfo(request, env) {
     WHERE t.token_hash=? AND t.revoked_at IS NULL AND t.expires_at>? AND u.status='active'
   `).bind(await digest(match[1]), iso()).first();
   if (!row) return oauthError("invalid_token", "Access token is invalid or expired.", 401);
-  const scopes = row.scopes.split(/\\s+/);
+  const scopes = row.scopes.split(/\s+/);
   const claims = { sub: row.user_id };
   if (scopes.includes("email")) {
     claims.email = row.email;
